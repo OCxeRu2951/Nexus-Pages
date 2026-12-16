@@ -170,13 +170,21 @@
             type: 'added',
             items: [
               {
-                text: '募集の締切を日時（日本時間）でも指定できるように',
+                text: '募集の締切を日時でも指定できるように',
                 sub: [
                   '<code>/recruit</code> に <code>deadline</code> オプションを追加（例：<code>12/24 21:00</code>、<code>12月24日21時30分</code>、<code>21時</code>）。<code>duration</code> とはどちらか一方を指定',
                   '<code>b!</code> は日時の前に <code>~</code> を付けて指定（例：<code>b!忘年会 @5 ~12/20 21:00</code>、<code>b!APEX ~21時</code>。<code>until 12/20 21:00</code> も可）。<code>~</code> の無い日付・時刻は従来どおりタイトルとして扱う',
                   '年や月日を省略すると直近の日時、時刻を省略するとその日の23:59。締切は従来どおり7日以内',
+                  '日時は <code>/timezone</code> で設定したタイムゾーン（未設定なら日本時間）で読む。<code>~12/20 21:00 UTC+1</code> のように時差を書くとその時差で読む',
                 ],
               },
+              { text: '<code>/timezone</code> — 募集の締切日時を読む個人用のタイムゾーンを設定（<code>Europe/London</code> などの名前か <code>UTC+1</code> などの時差。入力中に候補を表示、夏時間にも対応。<code>default</code> で日本時間に戻す）' },
+            ],
+          },
+          {
+            type: 'fixed',
+            items: [
+              { text: '<code>/help</code> の <code>command</code> オプションで候補が表示されなかった不具合を修正' },
             ],
           },
         ],
@@ -347,13 +355,21 @@
             type: 'added',
             items: [
               {
-                text: 'Recruitment deadlines can now be set as a date and time (JST)',
+                text: 'Recruitment deadlines can now be set as a date and time',
                 sub: [
                   'New <code>deadline</code> option for <code>/recruit</code> (e.g. <code>12/24 21:00</code>, <code>2026/12/24 21:30</code>, <code>21:00</code>). Use either <code>duration</code> or <code>deadline</code>',
                   'In <code>b!</code>, put <code>~</code> before the date and time (e.g. <code>b!Year-end party @5 ~12/20 21:00</code>, <code>b!APEX ~21:00</code>; <code>until 12/20 21:00</code> also works). Dates and times without it stay in the title as before',
                   'An omitted year or date means the next matching time; an omitted time means 23:59. Deadlines are still limited to 7 days',
+                  'Dates and times are read in your <code>/timezone</code> (default JST). Add an offset like <code>~12/20 21:00 UTC+1</code> to use that offset instead',
                 ],
               },
+              { text: '<code>/timezone</code> — set your personal time zone for recruitment deadlines (a name like <code>Europe/London</code> or an offset like <code>UTC+1</code>, suggested as you type, DST-aware; <code>default</code> resets to JST)' },
+            ],
+          },
+          {
+            type: 'fixed',
+            items: [
+              { text: '<code>/help</code> did not show suggestions for the <code>command</code> option' },
             ],
           },
         ],
