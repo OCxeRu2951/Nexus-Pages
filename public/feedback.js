@@ -7,6 +7,9 @@ const MESSAGES = {
     tooLong: "フィードバックは1000文字以内で入力してください。",
     submit: "送信",
     viewIssue: "Issueを確認",
+    verifying: "確認が終わるまでお待ちください。",
+    verifyFailed: "確認に失敗しました。もう一度お試しください。",
+    unavailable: "現在フィードバックを受け付けていません。時間をおいて再度お試しください。",
   },
   en: {
     empty: "Please enter your feedback.",
@@ -16,11 +19,71 @@ const MESSAGES = {
     tooLong: "Feedback must be 1000 characters or less.",
     submit: "Submit",
     viewIssue: "View Issue",
+    verifying: "Please wait until the check is complete.",
+    verifyFailed: "The check failed. Please try again.",
+    unavailable: "Feedback is currently unavailable. Please try again later.",
   },
 };
 
 function getLang() {
   return localStorage.getItem("lang") || "ja";
+}
+
+// ---- Cloudflare Turnstile ----
+// サイトキーは /api/feedback（GET）から受け取り、Turnstile のスクリプトが読み込まれたら描画する
+const turnstileState = {
+  siteKey: undefined, // undefined = 取得中 / null = 未設定（受け付け停止中）
+  widgetId: null,
+  token: null,
+  scriptReady: false,
+};
+
+function renderTurnstile() {
+  const { siteKey, scriptReady, widgetId } = turnstileState;
+  if (!siteKey || !scriptReady || widgetId !== null) return;
+  turnstileState.widgetId = window.turnstile.render("#turnstileWidget", {
+    sitekey: siteKey,
+    action: "feedback",
+    theme: "auto",
+    language: "auto",
+    callback: (token) => {
+      turnstileState.token = token;
+      hideStatus();
+    },
+    "expired-callback": () => {
+      turnstileState.token = null;
+    },
+    "error-callback": () => {
+      turnstileState.token = null;
+      return false; // Turnstile 側の自動再試行に任せる
+    },
+  });
+}
+
+function resetTurnstile() {
+  turnstileState.token = null;
+  if (turnstileState.widgetId !== null) window.turnstile.reset(turnstileState.widgetId);
+}
+
+// Turnstile のスクリプト（api.js?onload=onTurnstileLoad）から呼ばれる
+window.onTurnstileLoad = () => {
+  turnstileState.scriptReady = true;
+  renderTurnstile();
+};
+
+async function loadTurnstileSiteKey() {
+  try {
+    const res = await fetch("/api/feedback", { headers: { Accept: "application/json" } });
+    const data = res.ok ? await res.json() : {};
+    turnstileState.siteKey = data.turnstileSiteKey || null;
+  } catch {
+    turnstileState.siteKey = null;
+  }
+  if (!turnstileState.siteKey) {
+    showStatus(MESSAGES[getLang()].unavailable, "error");
+    return;
+  }
+  renderTurnstile();
 }
 
 function showStatus(msg, type = "info", issueUrl = null) {
@@ -147,6 +210,15 @@ async function submitFeedback() {
     return;
   }
 
+  if (turnstileState.siteKey === null) {
+    showStatus(M.unavailable, "error");
+    return;
+  }
+  if (!turnstileState.token) {
+    showStatus(M.verifying, "info");
+    return;
+  }
+
   btn.disabled = true;
   btn.textContent = M.sending;
 
@@ -154,9 +226,17 @@ async function submitFeedback() {
     const res = await fetch("/api/feedback", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content: text, lang, type }),
+      body: JSON.stringify({ content: text, lang, type, turnstileToken: turnstileState.token }),
     });
 
+    if (res.status === 403) {
+      showStatus(M.verifyFailed, "error");
+      return;
+    }
+    if (res.status === 503) {
+      showStatus(M.unavailable, "error");
+      return;
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
     const data = await res.json();
@@ -171,6 +251,8 @@ async function submitFeedback() {
     console.error("Feedback submit error:", err);
     showStatus(M.error, "error");
   } finally {
+    // トークンは1回しか使えないため、成否にかかわらず確認をやり直す
+    resetTurnstile();
     btn.disabled = false;
     btn.textContent = M.submit;
   }
@@ -192,6 +274,7 @@ document.addEventListener("DOMContentLoaded", () => {
   updateButtonLabel();
   updatePlaceholder();
   updateCounter();
+  loadTurnstileSiteKey();
 
   document.addEventListener("langChanged", () => {
     updateButtonLabel();

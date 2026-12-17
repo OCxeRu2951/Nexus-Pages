@@ -1,29 +1,83 @@
 const REPO_OWNER = "OCxeRu2951";
 const REPO_NAME  = "Nexus-DiscordBot";
 
+// Cloudflare Turnstile（ボット判定）。サイトキーは公開値、シークレットキーはサーバーのみ
+// どちらも Cloudflare Pages の環境変数（TURNSTILE_SITE_KEY / TURNSTILE_SECRET_KEY）に登録する
+const SITEVERIFY_URL     = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const SITEVERIFY_TIMEOUT = 10000;
+const TOKEN_MAX          = 2048;
+
 const TYPE_MAP = {
   bug:     { label: "bug",         prefix: "Bug Report",        color: "d73a4a" },
   feature: { label: "enhancement", prefix: "Feature Request",    color: "a2eeef" },
   other:   { label: "feedback",    prefix: "Feedback",           color: "e4e669" },
 };
 
+// 送信はこのサイトのフォームからだけ受け付けるため、他サイト向けの CORS ヘッダーは付けない
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
-      "Content-Type":                "application/json",
-      "Access-Control-Allow-Origin": "*",
+      "Content-Type":  "application/json",
+      "Cache-Control": "no-store",
     },
   });
+}
+
+/**
+ * Turnstile のトークンを Siteverify API で確認する。
+ * @returns {Promise<boolean>}
+ */
+async function verifyTurnstile(token, secret, remoteip) {
+  if (typeof token !== "string" || !token || token.length > TOKEN_MAX) return false;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SITEVERIFY_TIMEOUT);
+  try {
+    const res = await fetch(SITEVERIFY_URL, {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ secret, response: token, remoteip: remoteip ?? undefined }),
+      signal:  controller.signal,
+    });
+    const result = await res.json();
+    if (!result.success) {
+      console.warn("[feedback] Turnstile rejected:", result["error-codes"]);
+    }
+    return result.success === true;
+  } catch (err) {
+    console.error("[feedback] Turnstile verification error:", err);
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// フォームが Turnstile を表示するためのサイトキー（公開値）を返す
+export async function onRequestGet(ctx) {
+  return json({ turnstileSiteKey: ctx.env.TURNSTILE_SITE_KEY || null });
 }
 
 export async function onRequestPost(ctx) {
   const { request, env } = ctx;
 
+  // 送信元の確認: ブラウザがこのサイトのページから送ったものだけを通す
+  // （Origin は偽装できるため、これだけでは防げない。ボットの判定は Turnstile で行う）
+  const origin = request.headers.get("Origin");
+  if (!origin || origin !== new URL(request.url).origin) {
+    return json({ error: "Forbidden" }, 403);
+  }
+
   // GITHUB_TOKEN チェック
   if (!env.GITHUB_TOKEN) {
     console.error("[feedback] GITHUB_TOKEN is not set");
     return json({ error: "Server misconfigured" }, 500);
+  }
+
+  // Turnstile の鍵が無い間は受け付けない（確認なしで公開 Issue を作れる状態に戻さないため）
+  if (!env.TURNSTILE_SECRET_KEY) {
+    console.error("[feedback] TURNSTILE_SECRET_KEY is not set");
+    return json({ error: "Feedback is temporarily unavailable" }, 503);
   }
 
   // リクエストボディのパース
@@ -45,6 +99,16 @@ export async function onRequestPost(ctx) {
   }
   if (content.length > 1000) {
     return json({ error: "Content too long (max 1000)" }, 400);
+  }
+
+  // ボットの判定（内容の確認の後に行う。トークンは1回しか使えないため）
+  const human = await verifyTurnstile(
+    body.turnstileToken,
+    env.TURNSTILE_SECRET_KEY,
+    request.headers.get("CF-Connecting-IP"),
+  );
+  if (!human) {
+    return json({ error: "Verification failed" }, 403);
   }
 
   const t   = TYPE_MAP[type];
@@ -118,17 +182,5 @@ export async function onRequestPost(ctx) {
     ok:        true,
     issue_url: issue.html_url,
     issue_number: issue.number,
-  });
-}
-
-// CORS preflight
-export async function onRequestOptions() {
-  return new Response(null, {
-    status: 204,
-    headers: {
-      "Access-Control-Allow-Origin":  "*",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
-    },
   });
 }

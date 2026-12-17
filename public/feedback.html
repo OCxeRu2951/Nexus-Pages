@@ -110,6 +110,9 @@
             <p class="meta">
               送信した内容は GitHub の公開 Issue として誰でも見られます。個人情報やパスワードは書かないでください。
             </p>
+            <p class="meta">
+              自動送信を防ぐため、送信時に Cloudflare Turnstile で確認を行います。
+            </p>
           </div>
           <div data-lang="en">
             <h1>Feedback</h1>
@@ -120,6 +123,10 @@
             <p class="meta">
               Submissions are posted as public GitHub Issues that anyone can
               read. Do not include personal information or passwords.
+            </p>
+            <p class="meta">
+              To prevent automated submissions, Cloudflare Turnstile checks
+              each submission.
             </p>
           </div>
         </div>
@@ -139,6 +146,8 @@
             placeholder="Enter your feedback here..."
             rows="6"
           ></textarea>
+          <!-- Cloudflare Turnstile（ボットでないことの確認）。feedback.js が描画する -->
+          <div id="turnstileWidget" style="margin-top: 14px; min-height: 65px"></div>
           <div style="margin-top: 14px">
             <button id="submitBtn" class="primary-btn">Submit</button>
           </div>
@@ -169,5 +178,10 @@
 
     <script src="shared.js"></script>
     <script src="feedback.js"></script>
+    <script
+      src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad"
+      async
+      defer
+    ></script>
   </body>
 </html>
