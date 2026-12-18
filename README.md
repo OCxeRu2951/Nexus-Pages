@@ -1,6 +1,6 @@
 # Nexus Pages
 
-> Public information site for [Nexus Bot](https://github.com/OCxeRu2951/DiscordBot-Nexus)
+> Public information site for [Nexus Bot](https://github.com/OCxeRu2951/Nexus-DiscordBot)
 
 [![Cloudflare Pages](https://img.shields.io/badge/Deployed%20on-Cloudflare%20Pages-f07830?logo=cloudflare&logoColor=white)](https://nexus.ocxeru.com)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](./LICENSE)
@@ -17,8 +17,9 @@ Nexus Pages is the public-facing website for Nexus Bot. It provides bot installa
 
 | Path | Description |
 | --- | --- |
-| `/` | Bot introduction and installation guide |
-| `/install` | Feature overview, development progress, setup steps |
+| `/` | Bot introduction (features, development progress, setup steps) |
+| `/changelog` | Changelog |
+| `/feedback` | Feedback form (posted as a public GitHub Issue) |
 | `/apply-status` | Application status checker (ID search) |
 | `/terms` | Terms of Service |
 | `/privacy` | Privacy Policy |
@@ -26,6 +27,8 @@ Nexus Pages is the public-facing website for Nexus Bot. It provides bot installa
 ## Features
 
 - **Install Guide** — Feature overview, animated progress chart, step-by-step setup instructions
+- **Changelog** — Release notes in Japanese and English
+- **Feedback** — Feedback form protected by Cloudflare Turnstile
 - **Application Status** — Search by application ID (`APL-YYYYMMDD-XXXX`) to check approval/rejection status
 - **Dark / Light Mode** — System preference detection with manual toggle
 - **Multilingual** — Japanese and English
@@ -45,20 +48,25 @@ Nexus Pages is the public-facing website for Nexus Bot. It provides bot installa
 ```dir
 nexus-pages/
 ├── public/
-│   ├── index.html      # Bot introduction (install guide)
-│   ├── install.html
+│   ├── index.html          # Bot introduction (features, progress, setup steps)
+│   ├── changelog.html      # Changelog
+│   ├── feedback.html       # Feedback form
+│   ├── feedback.js         # Feedback form script
+│   ├── apply-status.html   # Application status checker
 │   ├── terms.html
 │   ├── privacy.html
-│   ├── apply-status.html
-│   ├── shared.css      # Common styles (dark/light theme)
-│   ├── shared.js       # Theme and language toggle
+│   ├── shared.css          # Common styles (dark/light theme)
+│   ├── shared.js           # Theme and language toggle
 │   └── favicon.svg
 ├── functions/
 │   └── api/
 │       ├── _utils/
 │       │   └── db.js
-│       └── applications/
-│           └── [id].js  # Public status API endpoint
+│       ├── applications/
+│       │   └── [id].js      # Public status API endpoint
+│       └── feedback.js      # Feedback → GitHub Issue (Turnstile + Origin check)
+├── .github/workflows/
+│   └── deploy.yml           # Deploys to Cloudflare Pages on push to main
 ├── wrangler.toml
 └── package.json
 ```
@@ -109,6 +117,10 @@ Create `.dev.vars`:
 ```env
 TURSO_URL=libsql://your-db.turso.io
 TURSO_AUTH_TOKEN=your_turso_token
+# Only needed for the feedback form
+GITHUB_TOKEN=your_github_token
+TURNSTILE_SITE_KEY=your_turnstile_site_key
+TURNSTILE_SECRET_KEY=your_turnstile_secret_key
 ```
 
 ### Run locally
@@ -131,10 +143,13 @@ npx wrangler pages deploy public --project-name=nexus-pages --branch=main
 | --- | --- |
 | `TURSO_URL` | Turso database URL |
 | `TURSO_AUTH_TOKEN` | Turso auth token |
+| `GITHUB_TOKEN` | Token used to create feedback Issues (Issues permission only) |
+| `TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key (public value) |
+| `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile secret key (encrypt it) |
 
 ## Related
 
-- [Nexus Bot](https://github.com/OCxeRu2951/DiscordBot-Nexus) — The Discord bot itself
+- [Nexus Bot](https://github.com/OCxeRu2951/Nexus-DiscordBot) — The Discord bot itself
 - [Nexus Dashboard](https://github.com/OCxeRu2951/Nexus-Dashboard) — Admin dashboard
 
 ## License
