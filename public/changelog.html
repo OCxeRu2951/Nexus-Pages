@@ -161,10 +161,23 @@
   const CHANGELOG = {
     ja: [
       {
+        version: 'v0.10.3',
+        date: '2026-12-18',
+        title: '募集の締切を最大365日に',
+        latest: true,
+        sections: [
+          {
+            type: 'changed',
+            items: [
+              { text: '募集の締切を最大365日先まで指定できるように変更（従来は7日）。<code>/recruit</code> の <code>deadline</code>・<code>duration</code> と <code>b!</code> のすべてが対象（<code>duration</code> は1〜525600分）' },
+            ],
+          },
+        ],
+      },
+      {
         version: 'v0.10.2',
         date: '2026-12-16',
         title: '募集の締切を日時で指定',
-        latest: true,
         sections: [
           {
             type: 'added',
@@ -346,10 +359,23 @@
     ],
     en: [
       {
+        version: 'v0.10.3',
+        date: '2026-12-18',
+        title: 'Recruitment Deadlines up to 365 Days',
+        latest: true,
+        sections: [
+          {
+            type: 'changed',
+            items: [
+              { text: 'Recruitment deadlines can now be up to 365 days ahead (previously 7 days). This applies to <code>deadline</code> and <code>duration</code> of <code>/recruit</code> and to <code>b!</code> (<code>duration</code> accepts 1-525600 minutes)' },
+            ],
+          },
+        ],
+      },
+      {
         version: 'v0.10.2',
         date: '2026-12-16',
         title: 'Date and Time Deadlines for Recruitments',
-        latest: true,
         sections: [
           {
             type: 'added',
