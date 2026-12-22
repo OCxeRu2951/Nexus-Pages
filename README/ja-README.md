@@ -57,7 +57,8 @@ nexus-pages/
 │   ├── privacy.html
 │   ├── shared.css          # 共通スタイル（ダーク/ライトテーマ）
 │   ├── shared.js           # テーマ・言語切り替え
-│   └── favicon.svg
+│   ├── favicon.svg
+│   └── _headers            # 静的ページのセキュリティヘッダー
 ├── functions/
 │   └── api/
 │       ├── _utils/

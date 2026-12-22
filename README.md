@@ -57,7 +57,8 @@ nexus-pages/
 │   ├── privacy.html
 │   ├── shared.css          # Common styles (dark/light theme)
 │   ├── shared.js           # Theme and language toggle
-│   └── favicon.svg
+│   ├── favicon.svg
+│   └── _headers            # Security headers for static pages
 ├── functions/
 │   └── api/
 │       ├── _utils/
